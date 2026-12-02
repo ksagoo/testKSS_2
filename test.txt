@@ -1,0 +1,15 @@
+Agreed, line 432 requests the policy association with `params.VIP_NAME`. However, the PATCH request targets the ASM policy endpoint rather than the VIP itself.
+
+The technical gap is that Jenkins validates the HTTP response code rather than the resulting F5 configuration. There is no explicit validation that the VIP exists or that the policy has actually been attached. Consequently, the HTTP 200 response could result in a false-positive deployment success.
+
+I would suggest introducing two additional validation checks in Stage 8:
+
+**Pre-PATCH validation:** Perform a GET against `/mgmt/tm/ltm/virtual/~Common~${params.VIP_NAME}` to confirm the target VIP exists on the specified F5 device.
+
+**Post-PATCH validation:** Perform a GET against `/mgmt/tm/asm/policies/${POLICY_ID}` and confirm that the `virtualServers` attribute contains the intended VIP. Also verify the effective policy association on the VIP itself.
+
+If either validation fails, explicitly fail the Jenkins pipeline.
+
+This would ensure deployment success is determined by the actual F5 configuration rather than solely relying on the HTTP 200 response.
+
+We should also investigate why F5 returned HTTP 200 when the specified VIP reportedly does not exist.
