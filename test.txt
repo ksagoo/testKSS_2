@@ -1,1 +1,24 @@
-Good Jenkins and AWS experience, but limited evidence of strong Python development, API integration and independent solution design. More suited to a mid-level DevOps role. I wouldn't recommend progressing for the senior position.
+**November Certificate Renewals – Manual Intervention and Remediation**
+
+Approximately 35% of November renewals required manual intervention, primarily due to incorrect Enrolment IDs being supplied.
+
+**Manual intervention required:**
+- Open the associated Jira request.
+- Navigate to Akamai Control Centre → Content Delivery → Certificates.
+- Perform an FQDN lookup to identify the correct Enrolment ID.
+- Cross-reference the details and update the Jira ticket accordingly before proceeding with the renewal.
+
+**Root cause:**
+ITSOs are predominantly supplied with the Slot ID in certificate-related follow-up emails. Consequently, they have been entering the Slot ID instead of the Enrolment ID in the Jira request.
+
+**Proposed permanent fix:**
+Rather than refactoring the Jira forms, enhance the backend Python automation to:
+- Automatically perform an Akamai certificate lookup using the FQDN supplied.
+- Identify and validate the correct Enrolment ID.
+- Pass the retrieved Enrolment ID directly to the Jenkins pipeline, ignoring the Enrolment ID entered in the Jira form.
+- Flag any unsuccessful or ambiguous certificate matches for investigation.
+
+**Expected outcome:**
+Eliminate the manual lookup and Jira correction process, remove the dependency on ITSOs supplying the correct Enrolment ID, and increase the percentage of fully automated certificate renewals.
+
+This approach requires no changes to the existing Jira forms and addresses the issue directly within the backend automation.
