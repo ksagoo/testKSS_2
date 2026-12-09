@@ -1,0 +1,13 @@
+Hi, could you please check the credential expiry dates and Identity Management API permissions for the following Akamai API clients?
+
+- wasp_automation_devtest
+- emea-automation
+- amer-automation
+- apac-automation
+- global-automation
+
+We need to confirm they have permissions to list, create and delete their own credentials for automated key rotation.
+
+DEVTEST is currently returning HTTP 403 – missing required grant, although this previously worked.
+
+Our immediate priority is the credentials supporting certificate renewals.
