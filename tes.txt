@@ -1,6 +1,6 @@
-I've checked the code. Line 108 has a fixed 30-second sleep, line 170 clones the HIC repo and line 223 reads the README without checking it exists.
+Had a look at the Groovy. Rather than increasing the sleep at line 108, I'd suggest adding a retry around the clone and checking the README exists before moving on.
 
-Could be a timing issue. I'd suggest replacing the clone at line 170 with something like this:
+Something along these lines:
 retry(5) {
     dir('cloned_repo') {
         deleteDir()
@@ -13,9 +13,17 @@ retry(5) {
 
     if (!fileExists('cloned_repo/README.md')) {
         sleep 15
-        error('README.md not available, retrying')
+        error('Repository contents not ready')
     }
 }
 
 
-Worth testing. For the existing repo, we need to check what's already configured and complete the remaining steps rather than recreate it.
+We also need to handle the 422 around lines 98–103. If the repo already exists, we should verify it's the correct repo and check whether we can safely continue with the remaining stages rather than recreate it.
+
+For the error in the post always block, a simple check should suffice:
+def addedUsers = fileExists('addedUsers.txt')
+    ? readFile('addedUsers.txt').trim()
+    : 'User processing not completed'
+
+
+Worth testing these changes in DEV first. The retry logic would need to cover all vendor-specific clone operations.
