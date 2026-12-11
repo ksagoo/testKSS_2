@@ -1,29 +1,21 @@
-Hi Piotr,
+I've checked the code. Line 108 has a fixed 30-second sleep, line 170 clones the HIC repo and line 223 reads the README without checking it exists.
 
-I've reviewed the Jenkins console logs for the `waf_lifecycle_create_github_repo` pipeline, specifically builds #798 and #799.
+Could be a timing issue. I'd suggest replacing the clone at line 170 with something like this:
+retry(5) {
+    dir('cloned_repo') {
+        deleteDir()
+    }
 
-**Initial failure – Build #798**
-- The GitHub repository was successfully created, but the subsequent clone resulted in an empty repository.
-- The pipeline attempted to read `cloned_repo/README.md`, which did not exist, resulting in a `NoSuchFileException`.
-- All remaining repository configuration stages were skipped.
+    sh '''
+        set +x
+        git clone "$REPO_URL_AUTHENTICATED" cloned_repo
+    '''
 
-**Subsequent failure – Build #799**
-- The pipeline attempted to recreate the repository.
-- GitHub returned HTTP 422: `Could not clone: Name already exists on this account`.
-- This confirms that the repository already existed following the initial attempt.
+    if (!fileExists('cloned_repo/README.md')) {
+        sleep 15
+        error('README.md not available, retrying')
+    }
+}
 
-**Additional issue**
-Both builds encountered a secondary exception in the `post { always }` block when attempting to read `addedUsers.txt`, as the user-processing stage had not been executed.
 
-**Potential root cause**
-There may be a timing issue between GitHub accepting the repository creation request and completing the template population. However, this requires further verification.
-
-**Recommended improvements**
-- Introduce a repository readiness check with bounded retries before proceeding with the clone and configuration.
-- Improve pipeline idempotency to handle existing or partially configured repositories safely.
-- Introduce file existence checks within the post-processing logic to prevent secondary exceptions.
-
-**Immediate next step**
-Inspect the existing GitHub repository to establish whether the default branch, README and baseline files are now present before deciding on the appropriate recovery action.
-
-There is no evidence in the reviewed logs to suggest a Vault authentication or GitHub token retrieval issue.
+Worth testing. For the existing repo, we need to check what's already configured and complete the remaining steps rather than recreate it.
