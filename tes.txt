@@ -1,13 +1,29 @@
-Hi, could you please check the credential expiry dates and Identity Management API permissions for the following Akamai API clients?
+Hi Piotr,
 
-- wasp_automation_devtest
-- emea-automation
-- amer-automation
-- apac-automation
-- global-automation
+I've reviewed the Jenkins console logs for the `waf_lifecycle_create_github_repo` pipeline, specifically builds #798 and #799.
 
-We need to confirm they have permissions to list, create and delete their own credentials for automated key rotation.
+**Initial failure – Build #798**
+- The GitHub repository was successfully created, but the subsequent clone resulted in an empty repository.
+- The pipeline attempted to read `cloned_repo/README.md`, which did not exist, resulting in a `NoSuchFileException`.
+- All remaining repository configuration stages were skipped.
 
-DEVTEST is currently returning HTTP 403 – missing required grant, although this previously worked.
+**Subsequent failure – Build #799**
+- The pipeline attempted to recreate the repository.
+- GitHub returned HTTP 422: `Could not clone: Name already exists on this account`.
+- This confirms that the repository already existed following the initial attempt.
 
-Our immediate priority is the credentials supporting certificate renewals.
+**Additional issue**
+Both builds encountered a secondary exception in the `post { always }` block when attempting to read `addedUsers.txt`, as the user-processing stage had not been executed.
+
+**Potential root cause**
+There may be a timing issue between GitHub accepting the repository creation request and completing the template population. However, this requires further verification.
+
+**Recommended improvements**
+- Introduce a repository readiness check with bounded retries before proceeding with the clone and configuration.
+- Improve pipeline idempotency to handle existing or partially configured repositories safely.
+- Introduce file existence checks within the post-processing logic to prevent secondary exceptions.
+
+**Immediate next step**
+Inspect the existing GitHub repository to establish whether the default branch, README and baseline files are now present before deciding on the appropriate recovery action.
+
+There is no evidence in the reviewed logs to suggest a Vault authentication or GitHub token retrieval issue.
